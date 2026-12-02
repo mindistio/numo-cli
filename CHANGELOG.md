@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.1](https://github.com/mindistio/numo-cli/compare/v1.10.0...v1.10.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **output:** strip control characters from printed text ([b7bfa74](https://github.com/mindistio/numo-cli/commit/b7bfa74dae41eb98ce09199330213c2f62e23983))
+* **output:** strip control characters from printed text ([dd273ca](https://github.com/mindistio/numo-cli/commit/dd273ca2431c42b19f13b91d454f578aec7f4c27))
+
 ## [1.10.0](https://github.com/mindistio/numo-cli/compare/v1.9.4...v1.10.0) (2026-10-28)
 
 
