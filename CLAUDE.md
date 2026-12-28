@@ -23,4 +23,4 @@ This repo and the npm package are public, and release-please turns commit messag
 - Which other Numo repos call the same numo-api endpoints → `../numo-context/SYSTEM.md` (read `../numo-context/skills/numo-system/SKILL.md` first; no `../numo-context` → `gh repo clone mindistio/numo-context ../numo-context`, otherwise `git -C ../numo-context pull`)
 - Agent Plugin package: root `plugin.json` + `skills/` per [Agent Plugins v1](https://agent-plugins.org); `.claude-plugin/plugin.json` mirrors it for Claude Code, and release-please keeps both versions on `package.json`
 
-The published npm package ships only `dist/cli.cjs` (single-file esbuild bundle, Node 20) + `LICENSE`. Community endpoints are read-only; `tasks create` defaults to private.
+The published npm package ships only `dist/cli.cjs` (single-file esbuild bundle, Node 20) + `LICENSE`. `tasks create` defaults to private. Commands that publish to the community (`posts create|comment|reply`) ask first in a terminal and refuse without `--public` everywhere else.

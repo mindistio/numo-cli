@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import { randomBytes } from 'crypto';
 
 const LEGACY_DIR = path.join(os.homedir(), '.numo');
 
@@ -45,6 +46,36 @@ export function ensureConfigDir(): string {
  */
 export function getCredentialsPath(): string {
   return path.join(getConfigDir(), 'credentials.json');
+}
+
+/** A random value that stays on this machine, made on first use. Without a writable config directory it is fixed. */
+export function localSecret(): string {
+  const file = path.join(getConfigDir(), 'local-secret');
+  const read = () => {
+    try {
+      const value = fs.readFileSync(file, 'utf8');
+      return /^[0-9a-f]{64}$/.test(value) ? value : undefined; // a cut-off write is not a secret
+    } catch {
+      return undefined;
+    }
+  };
+  const existing = read();
+  if (existing) return existing;
+
+  const written = `${file}.${process.pid}`;
+  try {
+    ensureConfigDir();
+    fs.writeFileSync(written, randomBytes(32).toString('hex'), { mode: 0o600 });
+    try {
+      fs.linkSync(written, file); // whole or not at all, and only the first of two commands started together
+    } catch {
+      if (!read()) fs.renameSync(written, file); // a broken file, or no hard links here
+    }
+  } catch { /* nowhere to keep it */ }
+  try {
+    fs.rmSync(written, { force: true });
+  } catch { /* there is no such directory */ }
+  return read() ?? 'numo-cli';
 }
 
 /**

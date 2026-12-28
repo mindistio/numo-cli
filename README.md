@@ -29,6 +29,13 @@ numo tasks create --text "Plan my week" --repeat weekly \
 numo tasks list
 ```
 
+Take part in the community. A person sees the account and the full text and confirms; scripts and agents must pass `--public`:
+
+```bash
+numo posts comment <postId> "Thank you, this helped"
+numo posts create "What helped me today" --file story.md --tag story --dry-run
+```
+
 Dual-mode by design: a TTY gets tables, colors, and a short interactive wizard; pipes and `--json` get clean structured output for scripts and agents. Run `numo --help`, or see [AGENTS.md](AGENTS.md) for the full command, auth, and error contract.
 
 ## Notes

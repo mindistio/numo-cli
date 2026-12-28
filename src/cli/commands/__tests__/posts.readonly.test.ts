@@ -10,7 +10,7 @@ vi.mock('../../lib/uid', () => ({ requireAuth: vi.fn() }));
 import { registerPostsCommands } from '../posts';
 import { api } from '../../lib/api-client';
 
-const EVERY_COMMAND = [
+const READS = [
   ['posts', 'list'],
   ['posts', 'get', 'p1'],
   ['posts', 'comments', 'p1'],
@@ -33,19 +33,27 @@ beforeEach(() => {
   } as never);
 });
 
-// Guarantee: the community surface is read-only. Nothing here writes, and the CLI is not
-// where that changes quietly — a new `posts create` has to fail this first and be a
-// decision someone made on purpose.
-describe('numo posts — read-only', () => {
-  it('reaches the API only through GET, on every command it offers', async () => {
-    for (const args of EVERY_COMMAND) await run(args);
+const WRITES = ['create', 'comment', 'reply', 'delete', 'delete-comment', 'delete-reply'];
+
+// Guarantee: the reading commands only read, and a command that writes is on the list above
+// because someone decided so. What the writing ones ask for first is in posts.write.test.ts.
+describe('numo posts — reading commands', () => {
+  it('reach the API only through GET', async () => {
+    for (const args of READS) await run(args);
 
     // Liveness: without this, a build where none of the commands call anything at all
     // satisfies every expectation below.
-    expect(api.get).toHaveBeenCalledTimes(EVERY_COMMAND.length);
+    expect(vi.mocked(api.get).mock.calls.length).toBeGreaterThanOrEqual(READS.length);
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
     expect(api.del).not.toHaveBeenCalled();
+  });
+
+  it('every posts command is named as reading or writing', () => {
+    const program = new Command();
+    registerPostsCommands(program);
+    const registered = program.commands[0].commands.map((c) => c.name());
+    expect(registered.sort()).toEqual([...READS.map(([, name]) => name), ...WRITES].sort());
   });
 
   // Contract: an id goes into the path encoded. Ids arrive from a feed, so a value with a
@@ -58,6 +66,7 @@ describe('numo posts — read-only', () => {
     expect(paths).toEqual([
       '/api/posts/a%2Fb%3Fc',
       '/api/posts/p%2F1/comments/c%2F1/replies',
+      '/api/posts/p%2F1', // no replies: is there such a post at all
     ]);
   });
 });

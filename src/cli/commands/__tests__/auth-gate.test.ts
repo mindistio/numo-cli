@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Command } from 'commander';
 
-vi.mock('../../lib/uid', () => ({ requireAuth: vi.fn() }));
+vi.mock('../../lib/uid', () => ({ requireAuth: vi.fn(), currentUid: vi.fn(() => 'u1') }));
 vi.mock('../../lib/api-client', () => ({
   API_BASE: 'http://localhost:3000',
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), del: vi.fn() },
@@ -27,6 +27,12 @@ const GATED_COMMANDS = [
   ['posts', 'get', 'p1'],
   ['posts', 'comments', 'p1'],
   ['posts', 'replies', 'p1', 'c1'],
+  ['posts', 'create', 'T', '--public'],
+  ['posts', 'comment', 'p1', 'hi', '--public'],
+  ['posts', 'reply', 'p1', 'c1', 'hi', '--public'],
+  ['posts', 'delete', 'p1', '--yes'],
+  ['posts', 'delete-comment', 'p1', 'c1', '--yes'],
+  ['posts', 'delete-reply', 'p1', 'c1', 'r1', '--yes'],
 ];
 
 function run(args: string[]) {

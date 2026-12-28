@@ -54,6 +54,17 @@ describe('http retries', () => {
     expect(error.response.status).toBe(status);
   });
 
+  // Contract: a per-minute limit is waited out, so a long batch pauses and finishes. A daily one is
+  // returned at once: nobody is still there when it ends.
+  it.each([[60, 2], [61, 1], [86_000, 1]])('a Retry-After of %i s: %i request(s)', async (seconds, requests) => {
+    fetchMock.mockResolvedValueOnce(failure(429, {}, { 'retry-after': String(seconds) })).mockResolvedValue(ok());
+
+    const { error } = await settle(http.post('http://x/y', {}));
+
+    expect(fetchMock).toHaveBeenCalledTimes(requests);
+    expect(error?.response.status).toBe(requests === 1 ? 429 : undefined);
+  });
+
   // Contract: transient server-side failures are retried, up to a bound. Unbounded retries
   // turn a struggling server into a client that never returns.
   it.each([429, 500, 502, 503, 504])('retries a %i and gives up after four attempts', async (status) => {

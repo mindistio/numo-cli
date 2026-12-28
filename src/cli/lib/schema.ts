@@ -1,4 +1,5 @@
 import type { Command } from 'commander';
+import { POST_TAGS } from '../types/api';
 
 /** Bump whenever the meaning of a field in the schema payload changes. */
 export const SCHEMA_VERSION = '2';
@@ -7,6 +8,8 @@ export const SCHEMA_VERSION = '2';
 const OPTION_ENUMS: Record<string, ReadonlyArray<string | number>> = {
   '--repeat': ['daily', 'weekly', 'monthly', 'none'],
   '--difficulty': [0, 1, 2, 3],
+  // By command: `tasks list --tag` takes any tag.
+  'posts create --tag': POST_TAGS,
 };
 
 /**
@@ -22,6 +25,11 @@ export const REQUIRED_WITHOUT_TTY: Record<string, readonly string[]> = {
   'posts get': ['id'],
   'posts comments': ['postId'],
   'posts replies': ['postId', 'commentId'],
+  'posts comment': ['postId'],
+  'posts reply': ['postId', 'commentId'],
+  'posts delete': ['postId'],
+  'posts delete-comment': ['postId', 'commentId'],
+  'posts delete-reply': ['postId', 'commentId', 'replyId'],
 };
 
 /** Positionals that stay genuinely optional because another input can carry them. */
@@ -30,6 +38,9 @@ export const ARG_ALTERNATIVES: Record<string, Record<string, readonly string[]>>
   'tasks complete': { id: ['--stdin'] },
   'tasks uncomplete': { id: ['--stdin'] },
   'tasks restore': { id: ['--stdin'] },
+  'posts create': { title: ['--title'] },
+  'posts comment': { text: ['--text', '--file', '--stdin'] },
+  'posts reply': { text: ['--text', '--file', '--stdin'] },
 };
 
 export function buildCommandSchema(cmd: Command, fullName: string): Record<string, unknown> {
@@ -67,7 +78,8 @@ export function buildCommandSchema(cmd: Command, fullName: string): Record<strin
       // describing fields the payload does not carry works against it.
       if (o.defaultValue !== undefined) opt.default = o.defaultValue;
       if (repeatable) opt.repeatable = true;
-      if (OPTION_ENUMS[o.long]) opt.enum = OPTION_ENUMS[o.long];
+      const allowed = OPTION_ENUMS[`${fullName} ${o.long}`] ?? OPTION_ENUMS[o.long];
+      if (allowed) opt.enum = allowed;
       return opt;
     }),
   };

@@ -49,9 +49,10 @@ export const api = {
     }
   },
 
-  async post<T = unknown>(path: string, body?: unknown): Promise<T> {
+  /** `retries: 0` for a request the server cannot recognise as a repeat (see lib/http.ts). */
+  async post<T = unknown>(path: string, body?: unknown, opts: { retries?: number } = {}): Promise<T> {
     try {
-      const resp: HttpResponse<T> = await http.post(url(path), body, { headers: await apiHeaders() });
+      const resp: HttpResponse<T> = await http.post(url(path), body, { headers: await apiHeaders(), ...opts });
       return resp.data;
     } catch (err) {
       throw classifyError(err);
