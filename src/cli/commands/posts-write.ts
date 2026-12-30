@@ -199,7 +199,6 @@ async function commentText(opts: { text?: string; file?: string; stdin?: boolean
   return text;
 }
 
-/** Deleting cannot be undone, and an agent has nobody to ask. */
 /** A delete whose answer was lost is retried, and the retry finds nothing: it is gone, as asked. */
 async function sendDelete<T>(fn: () => Promise<T>): Promise<T | { deleted: true }> {
   return fn().catch((err) => {
@@ -209,6 +208,7 @@ async function sendDelete<T>(fn: () => Promise<T>): Promise<T | { deleted: true 
   });
 }
 
+/** Deleting cannot be undone, and an agent has nobody to ask. */
 async function confirmDelete(opts: { yes?: boolean } & GlobalOpts, what: string): Promise<boolean> {
   if (opts.yes) return true;
   if (isQuietMode(opts)) {
