@@ -1,5 +1,8 @@
 const DEFAULT_TIMEOUT = 30_000;
 const MAX_RETRIES = 3;
+// Long enough for a per-minute limit, which a batch of tasks can meet. A longer pause is the
+// caller's to decide on: a daily limit asks for hours.
+const MAX_RETRY_AFTER_S = 60;
 
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 
@@ -15,14 +18,21 @@ const RETRYABLE_NETWORK_CODES = new Set([
   'UND_ERR_SOCKET',
 ]);
 
+// The request never reached a server, or the server says it did nothing with it.
+const NOTHING_DONE = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT', 'HTTP_429']);
+
 interface HttpError extends Error {
   code?: string;
+  /** An earlier attempt of the same request may have been carried out, though its answer was lost. */
+  mayBeDone?: boolean;
   response?: { status: number; headers: Record<string, string>; data: unknown };
 }
 
 function isRetryableError(err: HttpError): boolean {
   if (err.code && RETRYABLE_NETWORK_CODES.has(err.code)) return true;
   const status = err.response?.status;
+  // Switched off on purpose, not overloaded: the server says asking again will not help.
+  if (status === 503 && (err.response?.data as { error?: { retryable?: boolean } })?.error?.retryable === false) return false;
   if (status && RETRYABLE_STATUS.has(status)) return true;
   return false;
 }
@@ -115,16 +125,18 @@ async function doRequest<T = any>(url: string, opts: HttpRequestOptions = {}): P
 
 async function requestWithRetry<T = any>(url: string, opts: HttpRequestOptions = {}): Promise<HttpResponse<T>> {
   const maxRetries = opts.retries ?? MAX_RETRIES;
+  let mayBeDone = false;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await doRequest<T>(url, opts);
     } catch (err: any) {
-      if (attempt < maxRetries && isRetryableError(err)) {
-        const retryAfter = err.response?.headers?.['retry-after'];
-        const waitMs = backoffMs(attempt, retryAfter);
-        await delay(waitMs);
+      const retryAfter = err.response?.headers?.['retry-after'];
+      if (attempt < maxRetries && isRetryableError(err) && !(parseInt(retryAfter, 10) > MAX_RETRY_AFTER_S)) {
+        mayBeDone ||= !NOTHING_DONE.has(err.code);
+        await delay(backoffMs(attempt, retryAfter));
         continue;
       }
+      if (mayBeDone) err.mayBeDone = true;
       throw err;
     }
   }

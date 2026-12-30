@@ -453,7 +453,7 @@ exports[`schemaVersion > travels with the payload it describes 1`] = `
     },
     {
       "arguments": [],
-      "description": "Browse community posts and comments",
+      "description": "Read and publish community posts and comments",
       "name": "posts",
       "options": [],
     },
@@ -547,6 +547,279 @@ exports[`schemaVersion > travels with the payload it describes 1`] = `
           "flags": "--limit <n>",
           "required": false,
           "type": "string",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "alternatives": [
+            "--title",
+          ],
+          "description": "",
+          "name": "title",
+          "required": false,
+          "variadic": true,
+        },
+      ],
+      "description": "Publish a post to the community",
+      "name": "posts create",
+      "options": [
+        {
+          "description": "Post title (or pass it as an argument)",
+          "flags": "--title <title>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Post text",
+          "flags": "--body <text>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the post text from a file",
+          "flags": "--file <path>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the post text from stdin",
+          "flags": "--stdin",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "default": "other",
+          "description": "One of: question, hack-tip, story, meme, other",
+          "enum": [
+            "question",
+            "hack-tip",
+            "story",
+            "meme",
+            "other",
+          ],
+          "flags": "--tag <tag>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Agree that other people will see it (required without a terminal)",
+          "flags": "--public",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "description": "Show the account, the place and the full text without publishing",
+          "flags": "--dry-run",
+          "required": false,
+          "type": "boolean",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "description": "",
+          "name": "postId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "alternatives": [
+            "--text",
+            "--file",
+            "--stdin",
+          ],
+          "description": "",
+          "name": "text",
+          "required": false,
+          "variadic": true,
+        },
+      ],
+      "description": "Publish a comment on a post",
+      "name": "posts comment",
+      "options": [
+        {
+          "description": "Comment text (or pass it as an argument)",
+          "flags": "--text <text>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the text from a file",
+          "flags": "--file <path>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the text from stdin",
+          "flags": "--stdin",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "description": "Your own id for the comment: the same id is never published twice",
+          "flags": "--client-comment-id <id>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Agree that other people will see it (required without a terminal)",
+          "flags": "--public",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "description": "Show the account, the place and the full text without publishing",
+          "flags": "--dry-run",
+          "required": false,
+          "type": "boolean",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "description": "",
+          "name": "postId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "description": "",
+          "name": "commentId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "alternatives": [
+            "--text",
+            "--file",
+            "--stdin",
+          ],
+          "description": "",
+          "name": "text",
+          "required": false,
+          "variadic": true,
+        },
+      ],
+      "description": "Publish a reply to a comment",
+      "name": "posts reply",
+      "options": [
+        {
+          "description": "Reply text (or pass it as an argument)",
+          "flags": "--text <text>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the text from a file",
+          "flags": "--file <path>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Read the text from stdin",
+          "flags": "--stdin",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "description": "Your own id for the reply: the same id is never published twice",
+          "flags": "--client-reply-id <id>",
+          "required": false,
+          "type": "string",
+        },
+        {
+          "description": "Agree that other people will see it (required without a terminal)",
+          "flags": "--public",
+          "required": false,
+          "type": "boolean",
+        },
+        {
+          "description": "Show the account, the place and the full text without publishing",
+          "flags": "--dry-run",
+          "required": false,
+          "type": "boolean",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "description": "",
+          "name": "postId",
+          "required": true,
+          "variadic": false,
+        },
+      ],
+      "description": "Delete your own post",
+      "name": "posts delete",
+      "options": [
+        {
+          "description": "Skip the confirmation (required without a terminal)",
+          "flags": "--yes",
+          "required": false,
+          "type": "boolean",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "description": "",
+          "name": "postId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "description": "",
+          "name": "commentId",
+          "required": true,
+          "variadic": false,
+        },
+      ],
+      "description": "Delete your own comment",
+      "name": "posts delete-comment",
+      "options": [
+        {
+          "description": "Skip the confirmation (required without a terminal)",
+          "flags": "--yes",
+          "required": false,
+          "type": "boolean",
+        },
+      ],
+    },
+    {
+      "arguments": [
+        {
+          "description": "",
+          "name": "postId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "description": "",
+          "name": "commentId",
+          "required": true,
+          "variadic": false,
+        },
+        {
+          "description": "",
+          "name": "replyId",
+          "required": true,
+          "variadic": false,
+        },
+      ],
+      "description": "Delete your own reply",
+      "name": "posts delete-reply",
+      "options": [
+        {
+          "description": "Skip the confirmation (required without a terminal)",
+          "flags": "--yes",
+          "required": false,
+          "type": "boolean",
         },
       ],
     },

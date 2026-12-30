@@ -1,5 +1,8 @@
 export type PostTag = 'general' | 'hack' | 'story' | 'meme' | 'other' | 'question' | 'hack-tip' | 'activity';
 
+/** The tags a new post may carry. */
+export const POST_TAGS = ['question', 'hack-tip', 'story', 'meme', 'other'];
+
 /** Day-of-week tokens as serialized by the Numo API. */
 export type WeekDay = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 
@@ -130,10 +133,23 @@ export interface ApiPost {
   authorId: string;
   authorName?: string | null;
   tag: PostTag;
+  /** Set on a team's post: only that team sees it. */
+  squadId?: string;
   commentsCount?: number;
   likesCount?: number;
   createdAt: number;
   updatedAt: number | null;
+}
+
+export interface PostCreateResponse {
+  post: ApiPost;
+  /** Set when a side effect (such as karma) failed but the post is published. */
+  partial?: boolean;
+  failed?: string[];
+}
+
+export interface DeleteResponse {
+  deleted: true;
 }
 
 export interface PostListResponse {
@@ -151,6 +167,12 @@ export interface ApiComment {
   repliesCount?: number;
 }
 
+export interface CommentCreateResponse {
+  comment: ApiComment;
+  /** True when this comment id was already published: nothing new was created. */
+  idempotentReplay?: boolean;
+}
+
 export interface CommentListResponse {
   comments: ApiComment[];
   nextCursor?: string;
@@ -163,6 +185,12 @@ export interface ApiReply {
   createdAt: number;
   text?: string;
   parentCommentId: string;
+}
+
+export interface ReplyCreateResponse {
+  reply: ApiReply;
+  /** True when this reply id was already published: nothing new was created. */
+  idempotentReplay?: boolean;
 }
 
 export interface ReplyListResponse {

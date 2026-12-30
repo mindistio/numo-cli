@@ -83,10 +83,11 @@ export const Errors = {
       suggestion: `export ${key}=<value>`,
     }),
 
-  networkError: (hint?: string) =>
+  networkError: (hint?: string, cause?: unknown) =>
     new CliError(ErrorKind.NETWORK_ERROR, "Can't reach Numo servers", ExitCode.UNAVAILABLE, {
       hint: hint ?? 'Check your internet connection.',
       retryable: true,
+      cause,
     }),
 
   timeout: () =>
@@ -179,14 +180,14 @@ export function classifyError(err: unknown): CliError {
   const httpErr = (typeof err === 'object' && err !== null ? err : { message: String(err ?? '') }) as HttpErrorShape;
 
   if (httpErr.code === 'ECONNABORTED' || httpErr.code === 'ETIMEDOUT') return Errors.timeout();
-  if (httpErr.code === 'ENOTFOUND' || httpErr.code === 'EAI_AGAIN') return Errors.networkError();
+  if (httpErr.code === 'ENOTFOUND' || httpErr.code === 'EAI_AGAIN') return Errors.networkError(undefined, err);
   // Split, because the reader can act on only one of them. ECONNREFUSED means the host
   // answered and nothing is listening on that port — for anyone pointing NUMO_API_URL at
   // their own deployment or a local port that is the whole diagnosis, and "the service is
   // down" sends them to wait for one that is running fine somewhere else. So the two
   // hints say disjoint things: this one names the address, that one names the wait.
   if (httpErr.code === 'ECONNREFUSED') {
-    return Errors.networkError('Nothing is listening there. Check NUMO_API_URL, or start the service it points at.');
+    return Errors.networkError('Nothing is listening there. Check NUMO_API_URL, or start the service it points at.', err);
   }
   // An established connection that dropped. Nothing here to check; try again.
   if (httpErr.code === 'ECONNRESET') {

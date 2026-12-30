@@ -4,12 +4,13 @@ import { runGet, runList } from '../lib/actions';
 import { printRecord } from '../lib/output';
 import { printPaginationHint } from '../lib/pagination';
 import { SYM } from '../lib/symbols';
-import { listPosts, getPost } from '../services/posts';
+import { listPosts } from '../services/posts';
 import { listComments } from '../services/comments';
 import { listReplies } from '../services/replies';
 import { formatRelativeDate, truncate } from '../lib/format';
 import { promptForMissing } from '../lib/prompts';
 import { requireAuth } from '../lib/uid';
+import { openPost, registerPostWriteCommands } from './posts-write';
 import type { ApiPost, ApiComment, ApiReply, PostListResponse, CommentListResponse, ReplyListResponse } from '../types/api';
 
 function printPostLine(p: ApiPost) {
@@ -56,7 +57,7 @@ function printCommentLine(c: ApiComment) {
   const replies = c.repliesCount ? pc.dim(`· ${c.repliesCount} replies`) : '';
   const text = c.text ?? '';
 
-  console.log(`  ${author}  ${time}${replies}`);
+  console.log(`  ${author}  ${time}${replies}  ${pc.dim(c.id)}`);
   console.log(`  ${text}`);
   console.log('');
 }
@@ -69,8 +70,15 @@ function printReplyLine(r: ApiReply) {
   console.log(`  ${text}  ${pc.dim(time)}  ${id}`);
 }
 
+/** The server lists nothing under a post it cannot open. "No comments" is only true of one it can. */
+async function ofOpenPost<K extends string, T extends Record<K, unknown[]>>(postId: string, cursor: string | undefined, key: K, listing: Promise<T>): Promise<T> {
+  const payload = await listing;
+  if (!cursor && payload[key].length === 0) await openPost(postId);
+  return payload;
+}
+
 export function registerPostsCommands(program: Command) {
-  const posts = program.command('posts').description('Browse community posts and comments');
+  const posts = program.command('posts').description('Read and publish community posts and comments');
 
   posts
     .command('list')
@@ -112,7 +120,7 @@ export function registerPostsCommands(program: Command) {
       const postId = await promptForMissing({ value: id, message: 'Post ID' });
       await runGet({
         global: opts,
-        fn: () => getPost(postId),
+        fn: () => openPost(postId),
         spinnerMessage: 'Fetching post...',
         onInteractive: (post: ApiPost) => printPostDetail(post),
       });
@@ -129,7 +137,8 @@ export function registerPostsCommands(program: Command) {
       const resolvedPostId = await promptForMissing({ value: postId, message: 'Post ID' });
       await runList({
         global: opts,
-        fn: () => listComments(resolvedPostId, { cursor: opts.cursor, limit: opts.limit ? parseInt(opts.limit) : undefined }),
+        fn: () => ofOpenPost(resolvedPostId, opts.cursor, 'comments',
+          listComments(resolvedPostId, { cursor: opts.cursor, limit: opts.limit ? parseInt(opts.limit) : undefined })),
         dataKey: 'comments',
         columns: ['id', 'userId', 'authorName', 'text', 'repliesCount', 'createdAt'],
         spinnerMessage: 'Fetching comments...',
@@ -162,7 +171,8 @@ export function registerPostsCommands(program: Command) {
       const resolvedCommentId = await promptForMissing({ value: commentId, message: 'Comment ID' });
       await runList({
         global: opts,
-        fn: () => listReplies(resolvedPostId, resolvedCommentId, { cursor: opts.cursor }),
+        fn: () => ofOpenPost(resolvedPostId, opts.cursor, 'replies',
+          listReplies(resolvedPostId, resolvedCommentId, { cursor: opts.cursor })),
         dataKey: 'replies',
         columns: ['id', 'userId', 'text', 'createdAt'],
         spinnerMessage: 'Fetching replies...',
@@ -180,4 +190,6 @@ export function registerPostsCommands(program: Command) {
         },
       });
     });
+
+  registerPostWriteCommands(posts);
 }
