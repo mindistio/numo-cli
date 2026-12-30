@@ -200,6 +200,15 @@ async function commentText(opts: { text?: string; file?: string; stdin?: boolean
 }
 
 /** Deleting cannot be undone, and an agent has nobody to ask. */
+/** A delete whose answer was lost is retried, and the retry finds nothing: it is gone, as asked. */
+async function sendDelete<T>(fn: () => Promise<T>): Promise<T | { deleted: true }> {
+  return fn().catch((err) => {
+    const cause = err instanceof CliError ? (err.options.cause as { mayBeDone?: boolean } | undefined) : undefined;
+    if (cause?.mayBeDone && err.kind === ErrorKind.NOT_FOUND) return { deleted: true as const };
+    return explain(err);
+  });
+}
+
 async function confirmDelete(opts: { yes?: boolean } & GlobalOpts, what: string): Promise<boolean> {
   if (opts.yes) return true;
   if (isQuietMode(opts)) {
@@ -334,11 +343,18 @@ Running the same command again on this computer does not publish a second reply.
       const opts = this.optsWithGlobals();
       requireAuth();
       const postId = await promptForMissing({ value: postIdArg, message: 'Post ID' });
-      const what = opts.yes || isQuietMode(opts) ? '' : `the whole post "${plain((await openPost(postId)).title)}"`;
+      let what = '';
+      if (!opts.yes && !isQuietMode(opts)) {
+        const post = await openPost(postId);
+        if (post.squadId) {
+          throw new CliError(ErrorKind.INVALID_INPUT, 'A team post cannot be deleted here', ExitCode.USAGE, { hint: 'Delete it in the Numo app.' });
+        }
+        what = `the whole post "${plain(post.title)}"`;
+      }
       if (!(await confirmDelete(opts, what))) return;
       await runWrite({
         global: opts,
-        fn: () => deletePost(postId).catch((err) => explain(err)),
+        fn: () => sendDelete(() => deletePost(postId)),
         spinnerMessage: 'Deleting...',
         onInteractive: () => console.log(`\n  ${pc.red(SYM.cross)} Post deleted\n`),
       });
@@ -353,10 +369,10 @@ Running the same command again on this computer does not publish a second reply.
       requireAuth();
       const postId = await promptForMissing({ value: postIdArg, message: 'Post ID' });
       const commentId = await promptForMissing({ value: commentIdArg, message: 'Comment ID' });
-      if (!(await confirmDelete(opts, 'this comment'))) return;
+      if (!(await confirmDelete(opts, `the comment ${plain(commentId)}`))) return;
       await runWrite({
         global: opts,
-        fn: () => deleteComment(postId, commentId).catch((err) => explain(err)),
+        fn: () => sendDelete(() => deleteComment(postId, commentId)),
         spinnerMessage: 'Deleting...',
         onInteractive: () => console.log(`\n  ${pc.red(SYM.cross)} Comment deleted\n`),
       });
@@ -372,10 +388,10 @@ Running the same command again on this computer does not publish a second reply.
       const postId = await promptForMissing({ value: postIdArg, message: 'Post ID' });
       const commentId = await promptForMissing({ value: commentIdArg, message: 'Comment ID' });
       const replyId = await promptForMissing({ value: replyIdArg, message: 'Reply ID' });
-      if (!(await confirmDelete(opts, 'this reply'))) return;
+      if (!(await confirmDelete(opts, `the reply ${plain(replyId)}`))) return;
       await runWrite({
         global: opts,
-        fn: () => deleteReply(postId, commentId, replyId).catch((err) => explain(err)),
+        fn: () => sendDelete(() => deleteReply(postId, commentId, replyId)),
         spinnerMessage: 'Deleting...',
         onInteractive: () => console.log(`\n  ${pc.red(SYM.cross)} Reply deleted\n`),
       });

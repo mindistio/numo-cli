@@ -434,6 +434,33 @@ describe('taking it back', () => {
     expect(writes()).toHaveLength(1);
   });
 
+  it.each(DELETES)('%j counts as done when the answer was lost and the retry finds nothing', async (args) => {
+    server.next = ['socket closed', { status: 404, body: { error: { kind: 'NOT_FOUND', message: 'Not found', retryable: false } } }];
+    expect((await run(...args, '--yes', '--json')).code).toBe(0);
+    expect(JSON.parse(out)).toEqual({ deleted: true });
+    expect(writes()).toHaveLength(2);
+  });
+
+  it.each(DELETES)('%j on something that is not there stays an error', async (args) => {
+    server.next = [{ status: 404, body: { error: { kind: 'NOT_FOUND', message: 'Not found', retryable: false } } }];
+    expect((await run(...args, '--yes', '--json')).code).not.toBe(0);
+  });
+
+  it('a team post is not asked about: it can only be deleted in the app', async () => {
+    terminal.interactive = true;
+    server.posts.set('team1', { id: 'team1', title: 'Hi', squadId: 's1' });
+    expect((await run('delete', 'team1')).code).toBe(2);
+    expect(promptConfirm).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
+  });
+
+  it.each([['the comment c1', ['delete-comment', 'abc1234', 'c1']], ['the reply r1', ['delete-reply', 'abc1234', 'c1', 'r1']]])(
+    'the question names %s', async (what, args) => {
+      terminal.interactive = true;
+      await run(...args);
+      expect(vi.mocked(promptConfirm).mock.calls[0][0].message).toContain(what);
+    });
+
   // A forgotten comment id must not read as "delete the post": the question names what goes.
   it('deleting a post says it is the whole post', async () => {
     terminal.interactive = true;
